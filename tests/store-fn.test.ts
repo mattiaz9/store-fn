@@ -4,6 +4,8 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest"
 import { createStoreFn } from "../src/index.js"
 import { fetchPolarIterator } from "../src/utils.js"
 
+import type { PolarStore } from "../src/index.js"
+
 // Ensure globals are available
 declare global {
   var polarClient: Polar
@@ -16,7 +18,7 @@ const hasPolarEnv = Boolean(POLAR_API_KEY && POLAR_ORGANIZATION_ID)
 
 describe.skipIf(!hasPolarEnv)("store-fn", () => {
   let polarClient: Polar
-  let store: ReturnType<typeof createStoreFn>
+  let store: PolarStore
   const createdProductIds: string[] = []
   const createdBenefitIds: string[] = []
   const createdMeterIds: string[] = []
@@ -38,6 +40,7 @@ describe.skipIf(!hasPolarEnv)("store-fn", () => {
     globalThis.polarOrganizationId = POLAR_ORGANIZATION_ID
 
     store = createStoreFn({
+      provider: "polar",
       client: polarClient,
       organizationId: POLAR_ORGANIZATION_ID,
     })
@@ -411,6 +414,7 @@ describe.skipIf(!hasPolarEnv)("store-fn", () => {
   describe("benefits", () => {
     it("creates a custom benefit and attaches it to a product", async () => {
       const store = createStoreFn({
+        provider: "polar",
         client: polarClient,
         organizationId: POLAR_ORGANIZATION_ID,
       })
@@ -444,6 +448,7 @@ describe.skipIf(!hasPolarEnv)("store-fn", () => {
       const productKey = `test-product-benefit-update-${Date.now()}`
 
       const first = createStoreFn({
+        provider: "polar",
         client: polarClient,
         organizationId: POLAR_ORGANIZATION_ID,
       })
@@ -465,6 +470,7 @@ describe.skipIf(!hasPolarEnv)("store-fn", () => {
       if (benefitId) createdBenefitIds.push(benefitId)
 
       const second = createStoreFn({
+        provider: "polar",
         client: polarClient,
         organizationId: POLAR_ORGANIZATION_ID,
       })
@@ -489,6 +495,7 @@ describe.skipIf(!hasPolarEnv)("store-fn", () => {
       const productKey = `test-product-clear-${Date.now()}`
 
       const first = createStoreFn({
+        provider: "polar",
         client: polarClient,
         organizationId: POLAR_ORGANIZATION_ID,
       })
@@ -512,6 +519,7 @@ describe.skipIf(!hasPolarEnv)("store-fn", () => {
       expect(created.updatedProducts[0]?.benefits).toHaveLength(1)
 
       const second = createStoreFn({
+        provider: "polar",
         client: polarClient,
         organizationId: POLAR_ORGANIZATION_ID,
       })
@@ -539,6 +547,7 @@ describe.skipIf(!hasPolarEnv)("store-fn", () => {
       createdBenefitIds.push(orphan.id)
 
       const store = createStoreFn({
+        provider: "polar",
         client: polarClient,
         organizationId: POLAR_ORGANIZATION_ID,
       })
@@ -556,6 +565,7 @@ describe.skipIf(!hasPolarEnv)("store-fn", () => {
 
     it("throws when a product references a benefit key that was not defined", async () => {
       const store = createStoreFn({
+        provider: "polar",
         client: polarClient,
         organizationId: POLAR_ORGANIZATION_ID,
       })
@@ -586,6 +596,7 @@ describe.skipIf(!hasPolarEnv)("store-fn", () => {
   describe("meters", () => {
     it("creates a meter, credits it on a benefit, and bills overage on a product", async () => {
       const store = createStoreFn({
+        provider: "polar",
         client: polarClient,
         organizationId: POLAR_ORGANIZATION_ID,
       })
@@ -653,6 +664,7 @@ describe.skipIf(!hasPolarEnv)("store-fn", () => {
       }
 
       const first = createStoreFn({
+        provider: "polar",
         client: polarClient,
         organizationId: POLAR_ORGANIZATION_ID,
       })
@@ -687,6 +699,7 @@ describe.skipIf(!hasPolarEnv)("store-fn", () => {
       }
 
       const second = createStoreFn({
+        provider: "polar",
         client: polarClient,
         organizationId: POLAR_ORGANIZATION_ID,
       })
@@ -738,6 +751,7 @@ describe.skipIf(!hasPolarEnv)("store-fn", () => {
       createdMeterIds.push(orphan.id)
 
       const store = createStoreFn({
+        provider: "polar",
         client: polarClient,
         organizationId: POLAR_ORGANIZATION_ID,
       })
@@ -756,6 +770,7 @@ describe.skipIf(!hasPolarEnv)("store-fn", () => {
 
     it("throws when a product references a meter key that was not defined", async () => {
       const store = createStoreFn({
+        provider: "polar",
         client: polarClient,
         organizationId: POLAR_ORGANIZATION_ID,
       })

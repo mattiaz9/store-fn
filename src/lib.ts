@@ -58,11 +58,11 @@ function toSeatTiersOutput(seatTiers: ProductPriceSeatTiersInput): ProductPriceS
   }
 }
 
-export function resolveBenefits(
+export function resolveBenefits<TBenefit = Benefit>(
   productName: string,
   benefitKeys: string[] | undefined,
-  benefitsByKey: Map<string, Benefit>,
-): Benefit[] {
+  benefitsByKey: Map<string, TBenefit>,
+): TBenefit[] {
   if (!benefitKeys?.length) {
     return []
   }
@@ -76,12 +76,12 @@ export function resolveBenefits(
   })
 }
 
-export function resolveMeter(
+export function resolveMeter<TMeter = Meter>(
   ownerKind: "product" | "benefit",
   ownerName: string,
   meterKey: string,
-  metersByKey: Map<string, Meter>,
-): Meter {
+  metersByKey: Map<string, TMeter>,
+): TMeter {
   const meter = metersByKey.get(meterKey)
   if (!meter) {
     throw new Error(`Unknown meter key '${meterKey}' on ${ownerKind} '${ownerName}'`)
@@ -376,15 +376,20 @@ const RESERVED_IDENTIFIERS = new Set([
   "yield",
 ])
 
-function productOutputLabel(product: Product): string {
+type OutputProduct = {
+  name: string
+  metadata: { [k: string]: unknown }
+}
+
+function productOutputLabel(product: OutputProduct): string {
   const key = product.metadata.key
   return typeof key === "string" && key.length > 0
     ? `product '${product.name}' (${key})`
     : `product '${product.name}'`
 }
 
-function resolveOutputVariableName(product: Product): string {
-  const configured = (product as Product & { [outputVariableNameKey]?: unknown })[
+function resolveOutputVariableName(product: OutputProduct): string {
+  const configured = (product as OutputProduct & { [outputVariableNameKey]?: unknown })[
     outputVariableNameKey
   ]
   if (typeof configured === "string") return configured
@@ -397,7 +402,7 @@ function assertValidOutputVariableName(variableName: string, label: string) {
   }
 }
 
-function outputBindings(products: Product[]) {
+export function outputBindings<T extends OutputProduct>(products: T[]) {
   const bindings = products.map((product) => {
     const variableName = resolveOutputVariableName(product)
     const label = productOutputLabel(product)
@@ -433,11 +438,18 @@ export async function writeProductsToFile(products: Product[], path: string) {
 
   const bindings = outputBindings(products)
 
-  let storeProductsFileContent = `
+  await writeTypescriptFile(
+    `
 import type { Product } from "@polar-sh/sdk/models/components/product.js"
 
 ${bindings.map(({ product, variableName }) => formatProduct(product, variableName)).join("\n\n")}
-`
+`,
+    path,
+  )
+}
+
+export async function writeTypescriptFile(content: string, path: string) {
+  let storeProductsFileContent = content
 
   const writeFile = await import("fs/promises").then((m) => m.writeFile)
   const prettier = await import("prettier").then((m) => m.default).catch(() => null)

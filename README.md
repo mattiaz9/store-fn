@@ -1,13 +1,23 @@
 # store-fn
 
-A simple utility function to define and sync Polar products using code. Define your products in
-TypeScript and keep them in sync with your Polar store.
+A simple utility function to define and sync Polar or Stripe products using code. Define your
+products in TypeScript and keep them in sync with your store.
 
 ## Installation
 
 ```bash
 pnpm install store-fn
 ```
+
+For Stripe, also install the Stripe SDK (an optional peer dependency):
+
+```bash
+pnpm install stripe
+```
+
+`createStoreFn` requires a `provider`: `"polar"` or `"stripe"`. The provider selects the types used
+by `defineProduct`, `defineBenefit`, and `defineMeter`. Polar stores use Polar's fields, and Stripe
+stores use Stripe's. See [Stripe](#stripe) for the Stripe shapes.
 
 ## Setup
 
@@ -24,6 +34,7 @@ const polarClient = new Polar({
 })
 
 const store = createStoreFn({
+  provider: "polar",
   client: polarClient,
   organizationId: process.env.POLAR_ORGANIZATION_ID!,
 })
@@ -78,10 +89,13 @@ Creates a store instance for defining and syncing products.
 
 **Parameters:**
 
-- `options.client` - A Polar SDK client instance
-- `options.organizationId` - Your Polar organization ID
+- `options.provider` - Required: `"polar"` or `"stripe"`
+- `options.client` - A Polar SDK client (`provider: "polar"`) or a Stripe SDK client
+  (`provider: "stripe"`)
+- `options.organizationId` - Your Polar organization ID (Polar only)
 
-**Returns:** An object with `defineProduct`, `defineBenefit`, `defineMeter`, and `push` methods
+**Returns:** An object with `provider`, `defineProduct`, `defineBenefit`, `defineMeter`, and `push`.
+The definitions below are the Polar shapes; see [Stripe](#stripe) for the Stripe ones.
 
 ### `store.defineProduct(definition)`
 
@@ -153,11 +167,13 @@ new Polar meter).
 Syncs meters first, then benefits, then products. Creates new products or updates existing ones
 based on the `key` in metadata. Does not delete Polar meters or benefits missing from the config.
 
-**Returns:** `Promise<{ updatedProducts: Product[] }>`
+**Returns:** `Promise<{ updatedProducts: Product[] }>` for Polar, or
+`Promise<{ updatedProducts: StripeStoreProduct[] }>` for Stripe
 
-### `writeProductsToFile(products, path)`
+### `writeProductsToFile(products, path)` / `writeStripeProductsToFile(products, path)`
 
-Utility function to write products to a TypeScript file. Used internally by the CLI.
+Utility functions to write Polar or Stripe products to a TypeScript file. Used internally by the
+CLI, which picks one from the store's `provider`.
 
 **Parameters:**
 
@@ -461,13 +477,119 @@ store.defineProduct({
 })
 ```
 
+## Stripe
+
+With `provider: "stripe"`, definitions use Stripe's own create params (snake_case) plus store-fn's
+`key`, `benefits`, `prices`, and `typescript` fields:
+
+| store-fn        | Stripe object                                      | Matched on `push()` by |
+| --------------- | -------------------------------------------------- | ---------------------- |
+| `defineMeter`   | Billing meter (`Stripe.Billing.MeterCreateParams`) | `event_name`           |
+| `defineBenefit` | Entitlement feature (`key` becomes `lookup_key`)   | `lookup_key`           |
+| `defineProduct` | Product, with its prices and attached features     | `metadata.key`         |
+
+```ts
+// store.config.ts
+
+import Stripe from "stripe"
+import { createStoreFn } from "store-fn"
+
+const store = createStoreFn({
+  provider: "stripe",
+  client: new Stripe(process.env.STRIPE_SECRET_KEY!),
+})
+
+store.defineMeter({
+  key: "invocations",
+  display_name: "Invocations",
+  event_name: "invocation",
+  default_aggregation: { formula: "count" },
+})
+
+store.defineBenefit({
+  key: "priority-support",
+  name: "Priority support",
+})
+
+store.defineProduct({
+  key: "pro",
+  name: "Pro Plan",
+  description: "1,000 invocations included. Extra invocations billed at $0.10.",
+  benefits: ["priority-support"],
+  prices: [
+    {
+      currency: "usd",
+      unit_amount: 29.99, // Converts to 2999 cents
+      recurring: { interval: "month" },
+    },
+    {
+      currency: "usd",
+      billing_scheme: "tiered",
+      tiers_mode: "graduated",
+      tiers: [
+        { up_to: 1000, unit_amount: 0 }, // Included usage
+        { up_to: "inf", unit_amount: 0.1 }, // Overage
+      ],
+      recurring: { interval: "month", usage_type: "metered", meter: "invocations" },
+    },
+  ],
+})
+
+export default store
+```
+
+Your app reports usage by sending Stripe meter events with the meter's `event_name`, and grants
+access from the customer's active entitlements (the feature `lookup_key`s).
+
+**Prices**
+
+- Amounts are dollars: `unit_amount`, tier `unit_amount` / `flat_amount`, and
+  `custom_unit_amount.minimum` / `maximum` / `preset`. Fractional cents are sent as
+  `unit_amount_decimal`.
+- `recurring.meter` is a store-fn meter key. A metered price must set it.
+- The first price becomes the product's `default_price`. Every product needs at least one price.
+- Stripe prices can't change after creation. store-fn tags each price it creates with a
+  `store_fn_fingerprint` metadata entry (a hash of its amounts, currency, recurring settings, and
+  tiers). On `push()`, a price whose fingerprint still matches is reused, and only its `nickname`,
+  `lookup_key`, and `metadata` are updated. A changed price is created anew and the old one is
+  archived. Prices created outside store-fn are never archived.
+- `currency_options` is not supported.
+
+**Meters**
+
+Stripe meters have no metadata, so `push()` matches them by `event_name`. Only `display_name` can
+change after creation. If the aggregation, customer mapping, value settings, or time window differ
+from the existing meter, `push()` throws. Use a new `event_name` to change them. Deactivated meters
+are reactivated.
+
+**Benefits and metadata**
+
+`benefits` replaces the product's attached features on every push; omitted means none. Metadata
+values are stored as strings, and keys removed from the config are removed from Stripe. Products,
+features, and meters missing from the config are left untouched.
+
+**Virtual products**
+
+`virtual: true` works as on Polar: the product is never sent to Stripe, but it is included in the
+generated file. Its `id` defaults to `key`. Its prices are Stripe-shaped, with ids `<id>_price_0`,
+`<id>_price_1`, and so on, and metered prices point at the synced meter's id. `benefits` resolve to
+the synced Stripe features. Virtual products may have no prices.
+
+**Generated file**
+
+The CLI writes Stripe products as `export const proProduct = { ... } as const`. Each entry is the
+Stripe product plus `prices` (Stripe prices) and `features` (attached entitlement features). The
+type is exported as `StripeStoreProduct`. `metadata` is the config's metadata, so numbers and
+booleans keep their types even though Stripe stores them as strings. `typescript.variableName` names
+the export and, like `virtual`, is never sent to Stripe or written to the file.
+
 ## CLI Usage
 
 The CLI allows you to sync products and generate a TypeScript file with all your products.
 
 ### Commands
 
-#### `push` - Sync products to Polar and generate products file
+#### `push` - Sync products to Polar or Stripe and generate products file
 
 ```bash
 store-fn push -i <input-file> -o <output-file>

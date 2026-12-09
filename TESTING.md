@@ -15,6 +15,13 @@ export POLAR_API_KEY="your_polar_api_key"
 export POLAR_ORGANIZATION_ID="your_organization_id"
 ```
 
+To run the Stripe sandbox test (`tests/stripe-sandbox.test.ts`), set a test-mode key. The test is
+skipped unless the key starts with `sk_test_`:
+
+```bash
+export STRIPE_SECRET_KEY="sk_test_..."
+```
+
 ## Method 1: Using tsx (Recommended for Development)
 
 Since Node.js can't directly import TypeScript files, use `tsx` to run the CLI:

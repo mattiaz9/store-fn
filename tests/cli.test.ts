@@ -37,6 +37,7 @@ const polarClient = new Polar({
 })
 
 const store = createStoreFn({
+  provider: "polar",
   client: polarClient,
   organizationId: "${POLAR_ORGANIZATION_ID}",
 })

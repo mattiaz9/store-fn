@@ -9,7 +9,7 @@ export default defineConfig([
     clean: true,
     fixedExtension: false,
     deps: {
-      neverBundle: ["@polar-sh/sdk"],
+      neverBundle: ["@polar-sh/sdk", "stripe"],
     },
   },
   {
@@ -20,7 +20,7 @@ export default defineConfig([
     clean: true,
     fixedExtension: false,
     deps: {
-      neverBundle: ["@polar-sh/sdk", "prettier", "typescript", "tsx"],
+      neverBundle: ["@polar-sh/sdk", "stripe", "prettier", "typescript", "tsx"],
     },
     banner: {
       js: "#!/usr/bin/env node",

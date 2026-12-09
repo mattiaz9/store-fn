@@ -1,7 +1,7 @@
 {
   "name": "store-fn",
   "version": "1.3.1",
-  "description": "A simple utility function to sync your Polar store with code.",
+  "description": "A simple utility function to sync your Polar or Stripe store with code.",
   "license": "MIT",
   "type": "module",
   "keywords": [
@@ -45,7 +45,13 @@
     "cli:test": "tsx src/cli.ts push -i test-store.ts -o test-products.ts"
   },
   "peerDependencies": {
-    "@polar-sh/sdk": "^0.49.0"
+    "@polar-sh/sdk": "^0.49.0",
+    "stripe": "^23.2.0"
+  },
+  "peerDependenciesMeta": {
+    "stripe": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@polar-sh/sdk": "0.49.0",
@@ -60,6 +66,7 @@
     "oxfmt": "0.62.0",
     "oxlint": "1.77.0",
     "oxlint-tsgolint": "7.0.2001",
+    "stripe": "^23.2.0",
     "tsdown": "0.22.14",
     "typescript": "7.0.2",
     "vite": "8.2.0",

@@ -1,20 +1,27 @@
 import fs from "fs"
 import { resolve, join as pathJoin } from "path"
-import type { Product } from "@polar-sh/sdk/models/components/product.js"
 import dotenv from "dotenv"
 import dotenvExpand from "dotenv-expand"
 import pc from "picocolors"
 
 import { writeProductsToFile } from "./lib.js"
+import { writeStripeProductsToFile } from "./stripe.js"
 import { getErrorCode, getErrorMessage, getErrorStack } from "./utils.js"
 
-type StorePushResult = {
-  updatedProducts: Product[]
-}
+import type { StripeStoreProduct } from "./stripe-types.js"
+import type { Product } from "@polar-sh/sdk/models/components/product.js"
 
-type StoreExport = {
-  push: () => Promise<StorePushResult>
-}
+type StoreExport =
+  | {
+      provider: "polar"
+      push: () => Promise<{ updatedProducts: Product[] }>
+    }
+  | {
+      provider: "stripe"
+      push: () => Promise<{ updatedProducts: StripeStoreProduct[] }>
+    }
+
+const providerLabels = { polar: "Polar", stripe: "Stripe" } as const
 
 async function main() {
   const args = process.argv.slice(2)
@@ -24,7 +31,7 @@ async function main() {
     console.error(pc.red("Error: No command provided"))
     console.log("\nUsage: store-fn <command>")
     console.log("\nCommands:")
-    console.log("  push    Sync products to Polar store")
+    console.log("  push    Sync products to your Polar or Stripe store")
     console.log("\nExample:")
     console.log("  store-fn push -i store.config.ts -o store/products.ts")
     console.log("  store-fn push  # Uses defaults: -i store.config.ts -o store/products.ts")
@@ -38,7 +45,7 @@ async function main() {
   } else {
     console.error(pc.red(`Error: Unknown command "${command}"`))
     console.log("\nAvailable commands:")
-    console.log("  push    Sync products to Polar store")
+    console.log("  push    Sync products to your Polar or Stripe store")
     process.exit(1)
   }
 }
@@ -47,7 +54,11 @@ function isStoreExport(value: unknown): value is StoreExport {
   if (typeof value !== "object" || value === null || !("push" in value)) {
     return false
   }
-  return typeof value.push === "function"
+  return (
+    typeof value.push === "function" &&
+    "provider" in value &&
+    (value.provider === "polar" || value.provider === "stripe")
+  )
 }
 
 async function handlePush(args: string[]) {
@@ -125,7 +136,7 @@ async function handlePush(args: string[]) {
       )
     }
 
-    console.log(pc.gray("Syncing products to Polar store...\n"))
+    console.log(pc.gray(`Syncing products to ${providerLabels[store.provider]} store...\n`))
 
     // Call push to sync the store
     const result = await store.push()
@@ -146,7 +157,11 @@ async function handlePush(args: string[]) {
     console.log(pc.gray(`Writing ${products.length} product(s) to: ${outputFilePath}`))
 
     // Write products to the output file
-    await writeProductsToFile(products, outputFilePath)
+    if (store.provider === "stripe") {
+      await writeStripeProductsToFile(products as StripeStoreProduct[], outputFilePath)
+    } else {
+      await writeProductsToFile(products as Product[], outputFilePath)
+    }
 
     console.log(pc.green(`✓ Successfully wrote products to ${outputFilePath}`))
   } catch (error: unknown) {

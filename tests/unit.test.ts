@@ -216,6 +216,7 @@ describe("error helpers", () => {
 
 describe("defineProduct", () => {
   const store = createStoreFn({
+    provider: "polar",
     client: stubPolarClient(),
     organizationId: "org_test",
   })
@@ -304,6 +305,7 @@ describe("defineProduct", () => {
 
   it("accepts benefit keys on the definition", () => {
     const store = createStoreFn({
+      provider: "polar",
       client: stubPolarClient(),
       organizationId: "org_test",
     })
@@ -320,6 +322,7 @@ describe("defineProduct", () => {
 
   it("converts metered unitAmount and capAmount from dollars", () => {
     const store = createStoreFn({
+      provider: "polar",
       client: stubPolarClient(),
       organizationId: "org_test",
     })
@@ -353,6 +356,7 @@ describe("defineProduct", () => {
 
 describe("defineBenefit", () => {
   const store = createStoreFn({
+    provider: "polar",
     client: stubPolarClient(),
     organizationId: "org_test",
   })
@@ -377,6 +381,7 @@ describe("defineBenefit", () => {
 
   it("accepts a meter key on meter_credit properties", () => {
     const store = createStoreFn({
+      provider: "polar",
       client: stubPolarClient(),
       organizationId: "org_test",
     })
@@ -404,6 +409,7 @@ describe("defineBenefit", () => {
 
 describe("defineMeter", () => {
   const store = createStoreFn({
+    provider: "polar",
     client: stubPolarClient(),
     organizationId: "org_test",
   })
@@ -896,7 +902,7 @@ describe("writeProductsToFile", () => {
 
   it("keeps a configured name on the product returned by push", async () => {
     const { client, benefits, meters, products } = createMemoryPolar()
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
 
     store.defineMeter({
       key: "invocations",
@@ -1001,7 +1007,7 @@ describe("writeProductsToFile", () => {
 
   it("keeps distinct typescript names from push when display names match", async () => {
     const { client } = createMemoryPolar()
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
     store.defineProduct({
       key: "ingext_startup_month",
       name: "Startup",
@@ -1083,7 +1089,7 @@ describe("writeProductsToFile", () => {
 describe("push benefits", () => {
   it("creates a benefit and attaches it by key", async () => {
     const { client, benefits, products } = createMemoryPolar()
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
 
     store.defineBenefit({
       key: "priority-support",
@@ -1113,7 +1119,7 @@ describe("push benefits", () => {
     benefits.push(stubCustomBenefit("priority-support", "ben_existing"))
     benefits.push(stubCustomBenefit("orphan", "ben_orphan"))
 
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
     store.defineBenefit({
       key: "priority-support",
       type: "custom",
@@ -1143,7 +1149,7 @@ describe("push benefits", () => {
       benefits: [existingBenefit],
     } as (typeof products)[number])
 
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
     store.defineProduct({
       key: "pro",
       name: "Pro Plan",
@@ -1157,7 +1163,7 @@ describe("push benefits", () => {
 
   it("throws before attach when a product references an unknown key", async () => {
     const { client, products } = createMemoryPolar()
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
 
     store.defineProduct({
       key: "pro",
@@ -1174,7 +1180,7 @@ describe("push benefits", () => {
 
   it("maps virtual products with synced Polar benefits", async () => {
     const { client, benefits, products } = createMemoryPolar()
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
 
     store.defineBenefit({
       key: "priority-support",
@@ -1199,7 +1205,7 @@ describe("push benefits", () => {
 
   it("sends amountType free to Polar as a zero fixed price", async () => {
     const { client, products } = createMemoryPolar()
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
 
     store.defineProduct({
       key: "hobby",
@@ -1214,7 +1220,7 @@ describe("push benefits", () => {
 
   it("returns Polar entity ids instead of store keys", async () => {
     const { client, meters, benefits, products } = createMemoryPolar()
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
 
     store.defineMeter({
       key: "invocations",
@@ -1255,7 +1261,7 @@ describe("push benefits", () => {
 describe("push meters", () => {
   it("creates a meter and rewrites keys on benefit and product payloads", async () => {
     const { client, meters, benefits, products } = createMemoryPolar()
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
 
     store.defineMeter({
       key: "invocations",
@@ -1311,7 +1317,7 @@ describe("push meters", () => {
     meters.push(stubMeter("invocations", "meter_existing"))
     meters.push(stubMeter("orphan", "meter_orphan"))
 
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
     store.defineMeter({
       key: "invocations",
       name: "API Invocations",
@@ -1346,7 +1352,7 @@ describe("push meters", () => {
     existing.aggregation = { func: "count" }
     meters.push(existing)
 
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
     store.defineMeter({
       key: "document-generation",
       name: "Document generations",
@@ -1377,7 +1383,7 @@ describe("push meters", () => {
     const { client, meters, meterUpdates } = createMemoryPolar()
     meters.push(stubMeter("invocations", "meter_existing"))
 
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
     store.defineMeter({
       key: "invocations",
       name: "Invocations",
@@ -1409,7 +1415,7 @@ describe("push meters", () => {
 
   it("throws before Polar writes when a benefit references an unknown meter key", async () => {
     const { client, benefits, products } = createMemoryPolar()
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
 
     store.defineBenefit({
       key: "priority-support",
@@ -1439,7 +1445,7 @@ describe("push meters", () => {
 
   it("throws before Polar writes when a product references an unknown meter key", async () => {
     const { client, products } = createMemoryPolar()
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
 
     store.defineProduct({
       key: "starter",
@@ -1467,7 +1473,7 @@ describe("push meters", () => {
 
   it("maps virtual products with synced Polar meters", async () => {
     const { client, meters, products } = createMemoryPolar()
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
 
     store.defineMeter({
       key: "invocations",
@@ -1509,7 +1515,7 @@ describe("push meters", () => {
 
   it("keeps stored meter keys after push so a second push still resolves", async () => {
     const { client } = createMemoryPolar()
-    const store = createStoreFn({ client, organizationId: "org_test" })
+    const store = createStoreFn({ provider: "polar", client, organizationId: "org_test" })
 
     const benefit = store.defineBenefit({
       key: "included-invocations",
